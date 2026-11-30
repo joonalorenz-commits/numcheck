@@ -112,6 +112,13 @@ def test_n_below_lloq_is_no_percent_row():
     assert [x for x in b if x.check == "table_cell"] == []
 
 
+def test_n_missing_is_no_percent_row():
+    b = _on_page("Sequence 1 Sequence 2 Total\n(N=618) (N=199) (N=817)\nSex - n (%)\n"
+                 "Male 88 (14.2) 29 (14.6) 117 (14.3)\nMissing 0 0 0\nAge (years)\n"
+                 "n (missing) 618 (0) 199 (0) 817 (0)\nMean (SD) 41.9 (12.1) 42.0 (12.3) 41.9 (12.1)")
+    assert [x.verdict for x in b if x.check == "table_cell" and x.verdict != "consistent"] == []
+
+
 def test_statistic_within_rounding_range():
     b = _on_page("at T3 (χ2(1) = 0.399, p = 0.527)")
     assert [x.verdict for x in b if x.check == "test_statistic"] == ["consistent"]

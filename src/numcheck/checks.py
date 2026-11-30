@@ -78,7 +78,7 @@ def _percent_row(before: str) -> bool:
 
     Yes if the last bracket without a number in it announces a percentage
     ("n (%)", "no. (%)"). No if it clearly announces something else (SD, CI,
-    events, "n < LLOQ"). Otherwise it depends on whether "(%)" appears shortly
+    events, "n < LLOQ", "n (missing)"). Otherwise it depends on whether "(%)" appears shortly
     before: the label "n (%)" is often printed once per block.
     """
     brackets = [b for b in re.findall(r"\(([^()]*)\)", before[-300:])
@@ -86,7 +86,7 @@ def _percent_row(before: str) -> bool:
     if brackets and "%" in brackets[-1] and "CV" not in brackets[-1]:
         return True
     if brackets and re.search(r"n\s?<|event|SD|StD|SE\b|range|CI|min|Q1|IQR|CV|mean|median|year|month|week|day|hour|"
-                              r"\bcm\b|\bkg|\bmm|\bmg|\bml\b|score|/|\^", brackets[-1], re.I):
+                              r"\bcm\b|\bkg|\bmm|\bmg|\bml\b|score|missing|fehlend|/|\^", brackets[-1], re.I):
         return False
     return bool(re.search(r"\(\s?%\s?\)", before[-300:]))
 
