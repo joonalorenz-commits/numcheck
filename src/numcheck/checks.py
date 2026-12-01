@@ -62,8 +62,10 @@ def fractions(page: int, t: str) -> list[Finding]:
 
 
 # -------------------------------------------------------------- table_cell
-# "(N=295)", "(N = 1,030)", "N = 11 784" -- with thousands separators
-_HEADER = re.compile(r"(?:\(\s?n|(?<![A-Za-z])N)\s?=\s?(\d{1,3}(?:[, ]\d{3})+|\d+)\b")
+# "(N=295)", "(N = 1,030)", "N = 11 784", "N = 1.146" -- with thousands separators.
+# A group size is a whole number, so "1.146" is a thousands point (German), also on
+# pages that are not converted because they print no decimal commas ("483 (42)").
+_HEADER = re.compile(r"(?:\(\s?n|(?<![A-Za-z])N)\s?=\s?(\d{1,3}(?:[., ]\d{3})+|\d+)\b")
 # count: a whole number, not the end of a decimal ("15.58 (3.50)") or of a number
 # with thousands separator ("28,050"), no minus sign before it
 _PAIR = rf"(?<![\d.,−-])(\d+)\s?\(\s?({NUMBER})\s?%?\s?\)"
@@ -97,7 +99,7 @@ _SPLIT_HEADER = re.compile(r"(\(\s?[Nn]\s?=\s?\d+) (\d{1,2})(?=\s?\))")
 
 def header_counts(t: str) -> list[int]:
     t = _SPLIT_HEADER.sub(r"\1\2", t)
-    return [int(re.sub(r"[, ]", "", x)) for x in _HEADER.findall(t)]
+    return [int(re.sub(r"[., ]", "", x)) for x in _HEADER.findall(t)]
 
 
 

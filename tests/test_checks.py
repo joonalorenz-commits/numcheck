@@ -349,3 +349,12 @@ def test_header_broken_over_two_lines():
     from numcheck import checks
     assert checks.header_counts("Year 1 (N=23 0) Year 2 (N=23 0)") == [230, 230]
     assert checks.header_counts("Drug (N=295) Placebo (N = 1,030)") == [295, 1030]
+
+
+def test_header_with_thousands_point():
+    # German page without decimal commas is not converted: "1.146" is still a group size
+    from numcheck import checks
+    assert checks.header_counts("Mepolizumab N = 568 Placebo N = 578 Gesamt N = 1.146") == [568, 578, 1146]
+    text = ("Mepolizumab N = 568 Placebo N = 578 Gesamt N = 1.146\nKomorbidität, n (%)\n"
+            "Ja 142 (25) 141 (24) 283 (25)\nNein 426 (75) 437 (76) 863 (75)")
+    assert not [x for x in _on_page(text) if x.check == "table_cell" and x.verdict == "impossible"]
