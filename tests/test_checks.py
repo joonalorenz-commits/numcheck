@@ -370,3 +370,10 @@ def test_count_split_in_pdf_text_is_joined():
     assert fr("Woche 2 5/10 (50.0 %)") == [("consistent", "5/10")]
     # joined count larger than the denominator: not a split count
     assert fr("Woche 2 5/10 (60.0 %)")[0][1] == "5/10"
+
+
+def test_level_named_before_the_estimate():
+    # "Anhebungsregel": an 85% interval, so the 95% rule for significance does not apply
+    assert _interval("Diarrhö (HR [85 %-KI]: 0.48 [0.28, 0.84], p=0.0546)") == []
+    assert _interval("Fatigue (HR [95 %-KI]: 0.54 [0.32, 0.92], p=0.0243)")[0][0] == "consistent"
+    assert _interval("Ereignis (RR [95-%-KI]: 3.14 [1.48, 6.64]; p = 0.0021)")[0][0] == "consistent"

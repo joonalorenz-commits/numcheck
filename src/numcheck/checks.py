@@ -817,6 +817,11 @@ _INTERVAL = re.compile(
 _MAX_RATIO_WIDTH = 100
 
 
+# The level of an interval named between the measure and the estimate:
+# "HR [85 %-KI]:", "RR [95-%-KI]:", "OR (90% CI):"
+_LEVEL_LABEL = re.compile(r"(?<![\d.])(\d{2}(?:\.\d)?)\s?-?\s?%\s?-?\s?(?:KI|CI|Konfidenzintervall|confidence interval)\b", re.I)
+
+
 def _number(text: str) -> float:
     return float(text.replace("−", "-").replace(" ", ""))
 
@@ -848,6 +853,9 @@ def ci_p_values(page: int, t: str) -> list[Finding]:
         level = m.group("level") or m.group("level_head")
         if level and float(level) != 95:
             continue
+        label = _LEVEL_LABEL.search(t, m.end("measure"), m.start("est"))
+        if label and float(label.group(1)) != 95:
+            continue  # "HR [85 %-KI]: 0.48 [0.28, 0.84]": another level, named before the estimate
         measure = m.group("measure").lower()
         ratio = bool(re.search(r"ratio|relative risk|^a?(?:hr|or)$|^i?rr$", measure.strip()))
         est, lo, hi = (_number(m.group(k)) for k in ("est", "l", "u"))
