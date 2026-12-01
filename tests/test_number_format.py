@@ -63,3 +63,11 @@ def test_table_continued_on_next_page_keeps_its_header():
              "Geschlecht, n (%) weiblich 28 (28,0) 9 (26,5) 32 (35,6) 11 (30,6)")
     flagged = [f for f in check_pages({1: page1, 2: page2}) if f.flagged]
     assert flagged == []
+
+
+def test_space_inside_decimals_before_interval_is_joined():
+    t = "( RR [95 %-KI]: 1,1 0 [0,96; 1,27]; p = 0,1661). 12 (1,1) 0 (0,0)"
+    out = to_english(t)
+    assert len(out) == len(t)
+    assert "1.10  [0.96, 1.27]" in out
+    assert "12 (1.1) 0 (0.0)" in out   # a count after a percentage stays a count

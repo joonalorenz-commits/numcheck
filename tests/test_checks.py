@@ -170,6 +170,28 @@ def test_p_value_far_from_approximation_is_unclear():
     assert _interval("risk ratio 0.80 (95% CI, 0.70-0.91; P = .04)")[0][0] == "unclear"
 
 
+def test_very_wide_ratio_interval_is_not_approximated():
+    # 5/83 vs 0/87: zero cell, exact p value; the Wald approximation does not apply
+    assert _interval("RR: 11.524 [0.647, 205.20] p = 0.0260") == []
+
+
+def test_typo_in_a_limit_is_still_reported():
+    # "091" for "0.91": the interval looks very wide, but the estimate is far from its centre
+    assert _interval("HR 0.61 [0.41, 091] p = 0.013")[0][0] == "unclear"
+
+
+def test_cell_with_its_own_denominator_is_not_read_as_count():
+    text = ("Placebo (N=48) Drug (N=8)\nHepatitis C, n (%)\n"
+            "Positive 6 / 48 (12.5) 3 (37.5)\nNegative 42 (87.5) 5 (62.5)")
+    cells = [(x.verdict, x.printed) for x in _on_page(text) if x.check == "table_cell"]
+    assert ("impossible", "12.5") not in cells
+    assert ("consistent", "37.5") in cells
+
+
+def test_very_wide_ratio_interval_still_checks_the_estimate():
+    assert _interval("RR 250.0 [0.647, 205.20] p = 0.0260")[0][0] == "impossible"
+
+
 def test_difference_with_negative_limits():
     assert _interval("mean difference −2.1 (95% CI, −3.0 to −1.2; P < .001)")[0][0] == "consistent"
 

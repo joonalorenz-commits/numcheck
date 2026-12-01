@@ -300,6 +300,8 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
             k, p = int(m.group(2 * i + 1)), m.group(2 * i + 2)
             if k == 0 or float(p) > 100:
                 continue
+            if t[:m.start(2 * i + 1)].rstrip().endswith("/"):
+                continue  # "6 / 48 (12.5)": the cell's own denominator, not a count
             if printed_wrong:
                 pn = printed[0]
                 verdict, computed = compare_percent(k, pn, p)
@@ -792,6 +794,15 @@ _INTERVAL = re.compile(
     rf"(?P<sign>[=<>≤])?\s?(?P<p>0?\.\d+)", re.I)
 
 
+# A ratio interval whose upper limit is more than 100 times its lower limit
+# (for example RR 11.5 [0.65; 205]) comes from a zero cell or very few events.
+# Such intervals and p values are computed with exact or corrected methods, so
+# the Wald approximation is not compared with the printed p value, but only
+# when the estimate lies near the centre of the interval on the log scale.
+# An estimate far from the centre points to a typo in a limit ("0.61 [0.41; 091]").
+_MAX_RATIO_WIDTH = 100
+
+
 def _number(text: str) -> float:
     return float(text.replace("−", "-").replace(" ", ""))
 
@@ -815,7 +826,8 @@ def ci_p_values(page: int, t: str) -> list[Finding]:
     excludes the null value but p >= 0.05, or the other way round. Roughly
     ("unclear"): the p value is far from the approximation from the interval.
     The approximation holds for Wald intervals; exact or adjusted methods
-    often differ, hence only "unclear".
+    often differ, hence only "unclear". It is not applied to ratio intervals
+    wider than a factor of 100 (zero cells, very few events).
     """
     out = []
     for m in _INTERVAL.finditer(t):
@@ -850,6 +862,12 @@ def ci_p_values(page: int, t: str) -> list[Finding]:
                     if excludes else "the p value is significant, but the 95% confidence interval contains the null value")
             out.append(Finding(page, "ci_p", _context(t, m, 20, 0), text, "-", "inconsistent", note, *span))
             continue
+        if ratio and lo > 0 and est > 0 and hi / lo > _MAX_RATIO_WIDTH:
+            width = math.log(hi) - math.log(lo)
+            off_centre = abs(math.log(est) - (math.log(hi) + math.log(lo)) / 2)
+            if off_centre < 0.25 * width:
+                continue  # zero cell or very few events: exact methods, the approximation says nothing
+            # estimate far from the centre: more likely a typo in a limit ("[0.41; 091]"), keep checking
         corners = [_p_from_ci(e, a, b, ratio)
                    for e in (est - half["est"], est + half["est"])
                    for a in (lo - half["l"], lo + half["l"]) for b in (hi - half["u"], hi + half["u"])]

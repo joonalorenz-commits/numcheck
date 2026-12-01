@@ -10,6 +10,8 @@ character, so that finding positions still point at the same place:
 - interval separator in brackets:  [a; b]  -> [a, b]
 - a space the PDF reader put after a decimal comma before an interval:
   "0, 694 [0,484; 0,995]" -> "0.694  [0.484, 0.995]"
+- a space the PDF reader put between two decimals before an interval:
+  "1,1 0 [0,96; 1,27]" -> "1.10  [0.96, 1.27]"
 
 Whether a page is German is decided per page from the numbers themselves:
 "(19,4)" or "4,1 %" is a decimal comma that English text never has, while
@@ -34,6 +36,8 @@ _DE_NUMBER = re.compile(r"(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+)(?!
 _INTERVAL_SEMICOLON = re.compile(r"(?<=[\[(])(\s?[−-]?\d+(?:\.\d+)?\s?);(?=\s?[−-]?\d+(?:\.\d+)?\s?[\])])")
 # "0, 694 [" : a decimal comma split by the PDF reader, followed by an interval
 _SPLIT_DECIMAL = re.compile(r"(?<![\d.,])(\d+), (\d+)(?=\s?\[)")
+# "1,1 0 [0,96; 1,27]": a space the PDF reader put inside the decimals (after conversion "1.1 0 [0.96, 1.27]")
+_SPLIT_DIGITS = re.compile(r"(?<![\d.,])(\d+\.\d) (\d)(?=\s?\[\s?[−-]?\d+(?:\.\d+)?\s?,)")
 
 
 def is_german(text: str) -> bool:
@@ -50,6 +54,7 @@ def to_english(text: str) -> str:
     out = _DE_NUMBER.sub(_swap, text)
     out = _SPLIT_DECIMAL.sub(lambda m: f"{m.group(1)}.{m.group(2)} ", out)
     out = _INTERVAL_SEMICOLON.sub(lambda m: m.group(1) + ",", out)
+    out = _SPLIT_DIGITS.sub(lambda m: f"{m.group(1)}{m.group(2)} ", out)
     assert len(out) == len(text)
     return out
 
