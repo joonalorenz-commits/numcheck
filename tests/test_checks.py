@@ -377,3 +377,9 @@ def test_level_named_before_the_estimate():
     assert _interval("Diarrhö (HR [85 %-KI]: 0.48 [0.28, 0.84], p=0.0546)") == []
     assert _interval("Fatigue (HR [95 %-KI]: 0.54 [0.32, 0.92], p=0.0243)")[0][0] == "consistent"
     assert _interval("Ereignis (RR [95-%-KI]: 3.14 [1.48, 6.64]; p = 0.0021)")[0][0] == "consistent"
+
+
+def test_category_digit_after_comparison_sign_is_not_joined():
+    fr = lambda text: [(x.verdict, x.note[:6]) for x in _on_page(text) if x.check == "fraction"]
+    assert fr("ECOG-PS zu Baseline ≥1 46/160 (28.7%) NA [13.04; NA]")[0][1] == "46/160"
+    assert fr("Anzahl ≥ 1 46/160 (28.7%)")[0][1] == "46/160"

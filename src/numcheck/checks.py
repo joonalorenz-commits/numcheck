@@ -69,8 +69,9 @@ def fractions(page: int, t: str) -> list[Finding]:
     return out
 
 
-# A single digit and one space directly before the count: "1 7/105"
-_SPLIT_COUNT = re.compile(r"(?<![\w.,/])(\d) $")
+# A single digit and one space directly before the count: "1 7/105".
+# Not after a comparison sign: "≥1 46/160" is the category "≥1" followed by 46/160.
+_SPLIT_COUNT = re.compile(r"(?<![\w.,/≥≤<>=])(?<![≥≤<>=] )(\d) $")
 
 
 # -------------------------------------------------------------- table_cell
