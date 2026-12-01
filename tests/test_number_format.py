@@ -71,3 +71,12 @@ def test_space_inside_decimals_before_interval_is_joined():
     assert len(out) == len(t)
     assert "1.10  [0.96, 1.27]" in out
     assert "12 (1.1) 0 (0.0)" in out   # a count after a percentage stays a count
+
+
+def test_space_before_decimal_comma_before_interval_is_joined():
+    t = "zwischen den Studienarmen (HR=1 ,19 [0,85; 1,69]; p=0,3130). OR [95 %-KI]: 2 ,422 [1,331; 4,408]; 12 (5,0) 3 ,4 und"
+    out = to_english(t)
+    assert len(out) == len(t)
+    assert "HR=1.19  [0.85, 1.69]" in out
+    assert "2.422  [1.331, 4.408]" in out
+    assert "3 ,4 und" in out   # no interval after it: left alone
