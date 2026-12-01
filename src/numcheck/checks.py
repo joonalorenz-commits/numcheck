@@ -57,8 +57,20 @@ def fractions(page: int, t: str) -> list[Finding]:
             continue
         k, n, p = int(m.group("k").replace(",", "")), int(m.group("n").replace(",", "")), m.group("p")
         verdict, computed = compare_percent(k, n, p)
-        out.append(Finding(page, "fraction", _context(t, m), p, computed, verdict, f"{k}/{n}", *m.span("p")))
+        note = f"{k}/{n}"
+        split = _SPLIT_COUNT.search(t, max(0, m.start() - 4), m.start())
+        if verdict != "consistent" and split and "," not in m.group("k"):
+            joined = int(split.group(1) + m.group("k"))
+            if joined <= n:
+                # "1 7/105 (16.2 %)": a space the PDF reader put inside the count
+                verdict, computed = compare_percent(joined, n, p)
+                note = f"{joined}/{n} (count split in the PDF text: \"{split.group(1)} {m.group('k')}\")"
+        out.append(Finding(page, "fraction", _context(t, m), p, computed, verdict, note, *m.span("p")))
     return out
+
+
+# A single digit and one space directly before the count: "1 7/105"
+_SPLIT_COUNT = re.compile(r"(?<![\w.,/])(\d) $")
 
 
 # -------------------------------------------------------------- table_cell

@@ -358,3 +358,15 @@ def test_header_with_thousands_point():
     text = ("Mepolizumab N = 568 Placebo N = 578 Gesamt N = 1.146\nKomorbidität, n (%)\n"
             "Ja 142 (25) 141 (24) 283 (25)\nNein 426 (75) 437 (76) 863 (75)")
     assert not [x for x in _on_page(text) if x.check == "table_cell" and x.verdict == "impossible"]
+
+
+def test_count_split_in_pdf_text_is_joined():
+    fr = lambda text: [(x.verdict, x.note[:6]) for x in _on_page(text) if x.check == "fraction"]
+    # "1 7/105": the count is 17
+    assert fr("Für 1 7/105 (16.2 %) Patienten wurde ein Therapieabbruch berichtet.") == [("consistent", "17/105")]
+    # joined, and still wrong: the denominator should be 117, so the error stays reported, as 88/177
+    assert fr("und 8 8/177 (75.2 %) der Patienten hatten ein SUE.") == [("inconsistent", "88/177")]
+    # a label digit before a fraction that adds up is left alone
+    assert fr("Woche 2 5/10 (50.0 %)") == [("consistent", "5/10")]
+    # joined count larger than the denominator: not a split count
+    assert fr("Woche 2 5/10 (60.0 %)")[0][1] == "5/10"
