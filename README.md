@@ -32,6 +32,7 @@ numcheck report.pdf                     # flagged numbers
 numcheck article.xml --all              # also the numbers that are consistent
 numcheck *.xml --csv findings.csv       # many documents into one CSV
 numcheck report.pdf --json
+numcheck report.pdf --html report.html     # one HTML file to open or pass on
 numcheck report.pdf --min-confidence high   # only flags a reader can verify in seconds
 numcheck report.pdf --second-reader         # read flagged pages again with pdfplumber
 numcheck report.pdf --audit-log runs.jsonl  # version, input hash and findings hash per run
@@ -48,6 +49,8 @@ numcheck-source --text "11 of 137 (8.8%) patients died" --source 10.3390/jcm1107
 ```
 
 It finds the sentence in the source with the same numbers, lists numbers that differ, shows other sentences that report the same result (for example abstract against results), and runs the checks on them, so a source that contradicts itself is visible.
+
+To check confidential drafts without sharing them (offline install, answers for IT and legal review) see [docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md) ([deutsch](docs/LOKAL.de.md)).
 
 For use in regulated work (intended use, requirements, self test, audit log) see [docs/VALIDATION.md](docs/VALIDATION.md).
 

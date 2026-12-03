@@ -5,6 +5,7 @@ Command line:
     numcheck article.xml --all          every checked number, also the consistent ones
     numcheck report.pdf --json          machine-readable
     numcheck *.xml --csv findings.csv   one CSV for many documents
+    numcheck report.pdf --html report.html   one HTML file to open or pass on
 """
 
 from __future__ import annotations
@@ -28,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--all", action="store_true", help="also list numbers that are consistent")
     parser.add_argument("--json", action="store_true", help="write JSON to stdout")
     parser.add_argument("--csv", type=Path, metavar="FILE", help="write all findings to a CSV file")
+    parser.add_argument("--html", type=Path, metavar="FILE",
+                        help="write a self-contained HTML report (no scripts or external resources)")
     parser.add_argument("--second-reader", action="store_true",
                         help="read every flagged PDF page again with pdfplumber; a flag the second reading "
                              "does not confirm gets a lower confidence (needs numcheck[pdf2])")
@@ -46,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("give at least one file (or --selftest)")
 
     results = {}
+    checked = {}
     for path in args.files:
         findings = check(document.read(path))
         if args.second_reader:
@@ -53,9 +57,10 @@ def main(argv: list[str] | None = None) -> int:
         rank = {"low": 0, "medium": 1, "high": 2}
         keep = [f for f in findings if f.flagged and rank[f.confidence] >= rank[args.min_confidence]]
         results[str(path)] = findings if args.all else keep
+        checked[str(path)] = findings
         if args.audit_log:
             _audit(args, path, findings)
-        if not args.json and not args.csv:
+        if not args.json and not args.csv and not args.html:
             _print(path, findings, results[str(path)])
 
     if args.json:
@@ -72,6 +77,11 @@ def main(argv: list[str] | None = None) -> int:
                                 f.note, f.quote,
                                 f.start, f.end])
         print(f"{sum(map(len, results.values()))} findings written to {args.csv}")
+    if args.html:
+        from numcheck import html_report
+        html_report.write(args.html, results, checked)
+        n = sum(f.flagged for fs in checked.values() for f in fs)
+        print(f"{len(checked)} document(s) checked, {n} numbers flagged, report written to {args.html}")
     return 1 if any(f.flagged for fs in results.values() for f in fs) else 0
 
 
