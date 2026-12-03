@@ -9,12 +9,11 @@ cards, plain words instead of identifiers.
 
 from __future__ import annotations
 
-import datetime
 import hashlib
 import html
 from pathlib import Path
 
-from numcheck import CHECKS, CONFIDENCE, __version__, summary
+from numcheck import CHECKS, CONFIDENCE, summary
 
 _E = html.escape
 _RANK = {"high": 0, "medium": 1, "low": 2, "": 3}
@@ -148,7 +147,6 @@ def _card(f) -> str:
 
 def write(out: Path, results: dict, checked: dict) -> None:
     """results: {file: findings to show}; checked: {file: all findings of that file}."""
-    now = datetime.datetime.now().astimezone().strftime("%d %b %Y, %H:%M")
     n_docs = len(checked)
     n_numbers = sum(len(fs) for fs in checked.values())
     n_flag = sum(f.flagged for fs in checked.values() for f in fs)
@@ -169,10 +167,9 @@ def write(out: Path, results: dict, checked: dict) -> None:
              f"<title>numcheck · {_E(names[0] if n_docs == 1 else f'{n_docs} documents')}</title>"
              f"<style>{_CSS}</style></head><body>",
              '<div class="nav"><div class="wrap"><div class="bar"><span class="logo"><i></i>numcheck</span>'
-             '<span class="btn">Local report</span></div></div></div>',
+             '</div></div></div>',
              '<div class="wrap"><section class="hero"><span class="chip">Number check</span>'
-             f"<h1>{headline}</h1><p class=\"lead\">{lead}</p>"
-             f'<p class="file">{_E(" · ".join(names))}</p></section>']
+             f"<h1>{headline}</h1><p class=\"lead\">{lead}</p></section>"]
 
     for name, shown in results.items():
         allf = checked[name]
@@ -210,6 +207,5 @@ def write(out: Path, results: dict, checked: dict) -> None:
               "<li>The SHA-256 under each document identifies the exact file that was checked.</li>"
               "</ul></div>",
               f'<div class="box" style="grid-column:1/-1"><h3>What was recomputed</h3><ul class="ticks">{checks}</ul></div>',
-              "</div></section></div>",
-              f"<footer>numcheck {_E(__version__)} · {_E(now)} · MIT license</footer></body></html>"]
+              "</div></section></div><div style=\"height:80px\"></div></body></html>"]
     out.write_text("\n".join(parts), encoding="utf-8")
