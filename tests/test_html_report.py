@@ -7,6 +7,6 @@ def test_html_report_is_self_contained(tmp_path):
     out = tmp_path / "r.html"
     assert cli.main([str(doc), "--html", str(out)]) == 1
     html = out.read_text(encoding="utf-8")
-    assert "29.1" in html and "<mark>" in html
+    assert "<b>29.1</b>" in html
     for external in ("http://", "https://", "<script", "<link", "<img"):
         assert external not in html
