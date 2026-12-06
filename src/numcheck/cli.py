@@ -31,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--csv", type=Path, metavar="FILE", help="write all findings to a CSV file")
     parser.add_argument("--html", type=Path, metavar="FILE",
                         help="write a self-contained HTML report (no scripts or external resources)")
+    parser.add_argument("--lang", choices=("auto", "de", "en"), default="auto",
+                        help="language of the HTML report (auto: German for documents in German number notation)")
     parser.add_argument("--second-reader", action="store_true",
                         help="read every flagged PDF page again with pdfplumber; a flag the second reading "
                              "does not confirm gets a lower confidence (needs numcheck[pdf2])")
@@ -50,8 +52,12 @@ def main(argv: list[str] | None = None) -> int:
 
     results = {}
     checked = {}
+    pages = {}
     for path in args.files:
-        findings = check(document.read(path))
+        raw = document.read(path)
+        if args.html:
+            pages[str(path)] = raw
+        findings = check(raw)
         if args.second_reader:
             second_reader.confirm(path, findings)
         rank = {"low": 0, "medium": 1, "high": 2}
@@ -79,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{sum(map(len, results.values()))} findings written to {args.csv}")
     if args.html:
         from numcheck import html_report
-        html_report.write(args.html, results, checked)
+        html_report.write(args.html, results, checked, pages, args.lang)
         n = sum(f.flagged for fs in checked.values() for f in fs)
         print(f"{len(checked)} document(s) checked, {n} numbers flagged, report written to {args.html}")
     return 1 if any(f.flagged for fs in results.values() for f in fs) else 0

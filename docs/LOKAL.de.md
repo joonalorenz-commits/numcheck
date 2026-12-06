@@ -46,6 +46,11 @@ numcheck-env/bin/numcheck entwurf.pdf --html bericht.html
 Zahl, die sich nicht aus den anderen Zahlen im Dokument ergibt, mit Seite,
 gedrucktem und nachgerechnetem Wert und der Textstelle, sortiert nach
 Sicherheit. Ein Modul 4 mit mehreren hundert Seiten dauert etwa 20 Sekunden.
+
+Der Bericht ist deutsch, wenn das Dokument deutsche Zahlen schreibt
+(„19,4 %“), sonst englisch; `--lang de` oder `--lang en` legt die Sprache
+fest. Die Seitenzahl ist die im Dokument gedruckte („Seite 219 von 611“),
+daneben steht die PDF-Seite, wo sie abweicht.
 Deutsches Zahlenformat (Dezimalkomma, Tausenderpunkt) wird erkannt.
 
 Nützliche Optionen:

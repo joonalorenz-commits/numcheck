@@ -32,7 +32,7 @@ numcheck report.pdf                     # flagged numbers
 numcheck article.xml --all              # also the numbers that are consistent
 numcheck *.xml --csv findings.csv       # many documents into one CSV
 numcheck report.pdf --json
-numcheck report.pdf --html report.html     # one HTML file to open or pass on
+numcheck report.pdf --html report.html     # one HTML file to open or pass on (--lang de|en)
 numcheck report.pdf --min-confidence high   # only flags a reader can verify in seconds
 numcheck report.pdf --second-reader         # read flagged pages again with pdfplumber
 numcheck report.pdf --audit-log runs.jsonl  # version, input hash and findings hash per run

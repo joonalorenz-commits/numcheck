@@ -95,3 +95,24 @@ def prepare(pages: dict[int, str]) -> dict[int, str]:
     Pages in German number notation ("19,4 %") are rewritten to English notation, character for character.
     """
     return {n: english(with_lines(readable(t))) for n, t in sorted(pages.items())}
+
+
+# "Seite 219 von 611", "Page 12 of 40", "Seite 3/20" in a header or footer line
+_PRINTED_PAGE = re.compile(r"\b(?:Seite|Page|S\.)\s*(\d{1,5}|[ivxlcdm]{1,8})\s*(?:von|of|/)\s*\d{1,5}\b", re.I)
+
+
+def printed_page_numbers(pages: dict[int, str]) -> dict[int, str]:
+    """The page number printed in the header or footer, per page where one is found.
+
+    Only the first and last four lines of a page are searched, so a sentence like
+    "see page 4 of 12" in the body is not taken for a page number.
+    """
+    out = {}
+    for n, text in pages.items():
+        lines = [l for l in readable(text).splitlines() if l.strip()]
+        for line in lines[:4] + lines[-4:]:
+            m = _PRINTED_PAGE.search(line)
+            if m:
+                out[n] = m.group(1)
+                break
+    return out

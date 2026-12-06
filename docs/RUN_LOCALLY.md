@@ -46,6 +46,11 @@ reproduced from the other numbers in the document, with the page, the printed
 and the recomputed value and the passage, sorted by confidence. A dossier of
 several hundred pages takes about 20 seconds.
 
+The report is in German when the document uses German number notation
+("19,4 %"), otherwise in English; `--lang de` or `--lang en` fixes the
+language. Page numbers are the ones printed in the document ("Seite 219 von
+611"), with the PDF page next to them where it differs.
+
 Useful options:
 
 | option | what it does |
