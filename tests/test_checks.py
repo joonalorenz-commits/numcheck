@@ -383,3 +383,12 @@ def test_category_digit_after_comparison_sign_is_not_joined():
     fr = lambda text: [(x.verdict, x.note[:6]) for x in _on_page(text) if x.check == "fraction"]
     assert fr("ECOG-PS zu Baseline ≥1 46/160 (28.7%) NA [13.04; NA]")[0][1] == "46/160"
     assert fr("Anzahl ≥ 1 46/160 (28.7%)")[0][1] == "46/160"
+
+
+def test_single_n_header_ends_table_continued_from_page_before():
+    from numcheck import check
+    page1 = "Tabelle 1 Arm A (N = 22) Arm B (N = 31)\nn (%)\nUE 11 (50.0) 15 (48.4)\n"
+    page2 = ("Tabelle 2 Sicherheitspopulation (N = 103)\nPatienten mit Ereignis n (%)\n"
+             "AESI 98 (95.1) 98 (95.1)\nGrad 1 9 (8.7) 9 (8.7)\n")
+    flagged = [f for f in check({1: page1, 2: page2}) if f.flagged]
+    assert flagged == []

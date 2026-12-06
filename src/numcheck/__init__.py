@@ -49,9 +49,11 @@ def check(pages: dict[int, str]) -> list[Finding]:
     header: list[int] = []                             # the table header continued from the page before
     for n, t in flat.items():
         # Cells before the first "N = ..." on a page continue the table of the page before (at most one
-        # continuation page); from the first N on, all N's of the page count, as before.
+        # continuation page); from the first N on, all N's of the page count, as before. A single
+        # "N = 103" also ends the continuation: it is the header of a new one-arm table, whose cells
+        # must not be read against the N's of the page before.
         page_header = checks.header_counts(t)
-        first = checks.first_header(t) if len(page_header) >= 2 else len(t)
+        first = checks.first_header(t) if page_header else len(t)
         # The continued part is read alone, the page as a whole as before; for a cell read twice the
         # first reading is kept (see below).
         parts = [(t[:first] + " " * (len(t) - first), header), (t, page_header)]
