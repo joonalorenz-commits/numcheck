@@ -171,7 +171,8 @@ python bench/injected_errors.py         # about 30 minutes on 16 cores
 - Only numbers within one document are compared. An error that is consistent
   everywhere in the document (a wrong number in the data, copied faithfully to
   table and text) is invisible without the data.
-- English reports only; the patterns follow the usual CSR and journal styles.
+- English and German reports (decimal comma, "n von N"). The patterns follow
+  the usual CSR, journal and AMNOG Module 4 styles.
 - Thresholds were tuned on the corpus above. Expect false alarms on documents
   that look different, and please report them.
 
