@@ -35,14 +35,14 @@ LABELS = {
         "column_partition": "Column", "row_total": "Row total", "subgroup_mean": "Mean",
         "grim_percent": "Percentage", "text_denominator": "Percentage in text",
         "text_vs_table": "Text and table", "two_group_test": "p value", "test_statistic": "p value",
-        "ci_p": "Confidence interval",
+        "ci_p": "Confidence interval", "subgroup_vs_baseline": "Subgroup size",
     },
     "de": {
         "fraction": "Prozentwert", "table_cell": "Tabellenzelle", "category_sum": "Kategorien",
         "column_partition": "Spalte", "row_total": "Zeilensumme", "subgroup_mean": "Mittelwert",
         "grim_percent": "Prozentwert", "text_denominator": "Prozentwert im Text",
         "text_vs_table": "Text und Tabelle", "two_group_test": "p-Wert", "test_statistic": "p-Wert",
-        "ci_p": "Konfidenzintervall",
+        "ci_p": "Konfidenzintervall", "subgroup_vs_baseline": "Subgruppengröße",
     },
 }
 VERDICT_WORDS = {
@@ -73,6 +73,7 @@ CHECKS_DE = {
     "two_group_test": "p-Wert zweier Anteile gegen exakten Fisher-Test und Chi-Quadrat-Test",
     "test_statistic": "p-Wert gegen t-, F-, Chi-Quadrat- oder z-Statistik (wie statcheck)",
     "ci_p": "Schätzer, 95-%-Konfidenzintervall und p-Wert gegeneinander",
+    "subgroup_vs_baseline": "Größe einer Subgruppe gegen dieselbe Kategorie in der Tabelle der Patientencharakteristika",
 }
 TEXT = {
     "en": {
@@ -165,6 +166,9 @@ _NOTES_DE = [
     (r"the subgroup means are (.*?); an overall mean is a weighted average of its subgroups and must lie between them",
      lambda m: "die Mittelwerte der Untergruppen sind " + m.group(1).replace(" and ", " und ")
      + "; ein Gesamtmittelwert ist ihr gewichtetes Mittel und muss dazwischen liegen"),
+    (r"subgroup analyses \(page ([^)]*)\) use n = (\S+) for this group",
+     r"die Subgruppenanalysen (Seite \1) verwenden n = \2 für diese Gruppe"),
+    (r"same n as the subgroup analyses \(page ([^)]*)\)", r"gleiches n wie in den Subgruppenanalysen (Seite \1)"),
     (r"same percentage, different count", r"gleicher Prozentwert, andere Anzahl"),
     (r"same count, different percentage", r"gleiche Anzahl, anderer Prozentwert"),
     (r"different percentage; (\S+) % belongs to (\S+) in this row",

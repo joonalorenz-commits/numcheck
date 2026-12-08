@@ -15,7 +15,7 @@ table it was copied from. Nothing is estimated, and no data are needed.
 
 from __future__ import annotations
 
-from numcheck import checks, denominator, document, second_reader, text_vs_table
+from numcheck import checks, cross_table, denominator, document, second_reader, text_vs_table
 from numcheck.finding import CONFIDENCE, FLAGGED, VERDICTS, Finding
 
 __version__ = "0.2.0"
@@ -31,6 +31,7 @@ CHECKS = {
     "grim_percent": "x.y% of patients is reachable with a group size of the document (GRIM)",
     "text_denominator": "k (p%) in the text against the denominator of the sentence, or any denominator (GRIM)",
     "text_vs_table": "k (p%) in the text against the same row in a table",
+    "subgroup_vs_baseline": "size of a subgroup against the same category in the baseline table",
     "two_group_test": "p value of two proportions against Fisher's exact and chi-square tests",
     "test_statistic": "p value against t, F, chi-square or z statistic (like statcheck)",
     "ci_p": "estimate, 95% CI and p value against each other",
@@ -77,6 +78,7 @@ def check(pages: dict[int, str]) -> list[Finding]:
         header = checks.header_counts(t[groups[0][0]:]) if groups else (page_header if len(page_header) >= 2 else [])
     out += text_vs_table.check(prepared)
     out += denominator.check(prepared)
+    out += cross_table.check(prepared)
     # Two table checks can read the same cell; keep the first reading.
     seen, unique = set(), []
     for f in out:
