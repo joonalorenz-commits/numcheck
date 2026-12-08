@@ -107,6 +107,7 @@ clients) with read-only tools for pasted text, PMC articles and document URLs.
 | `test_statistic` | "t(48) = 2.10, P = 0.04": the p value against t, F, chi-square or z, within the rounding of the statistic (as statcheck, Nuijten et al. 2016) |
 | `ci_p` | estimate, 95% CI and p value against each other: estimate outside its interval, interval and significance contradicting each other, p far from the Altman and Bland (2011) approximation |
 | `subgroup_vs_baseline` | size of a subgroup ("Yes 18/26 … 15/27") against the same category in the baseline table ("Prior taxane 26 (28.3%) 29 (33.0%)"), same population only |
+| `severe_vs_any` | people with a severe, serious or treatment-stopping adverse event against the table of all adverse events: same event, same arms, same analysis; the part cannot be larger than the whole |
 
 Verdicts: `impossible` (no whole numbers give the value), `inconsistent` (does
 not match the other numbers), `truncated` (only reachable by truncating instead

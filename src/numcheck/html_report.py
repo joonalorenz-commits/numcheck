@@ -35,14 +35,14 @@ LABELS = {
         "column_partition": "Column", "row_total": "Row total", "subgroup_mean": "Mean",
         "grim_percent": "Percentage", "text_denominator": "Percentage in text",
         "text_vs_table": "Text and table", "two_group_test": "p value", "test_statistic": "p value",
-        "ci_p": "Confidence interval", "subgroup_vs_baseline": "Subgroup size",
+        "ci_p": "Confidence interval", "subgroup_vs_baseline": "Subgroup size", "severe_vs_any": "Adverse events",
     },
     "de": {
         "fraction": "Prozentwert", "table_cell": "Tabellenzelle", "category_sum": "Kategorien",
         "column_partition": "Spalte", "row_total": "Zeilensumme", "subgroup_mean": "Mittelwert",
         "grim_percent": "Prozentwert", "text_denominator": "Prozentwert im Text",
         "text_vs_table": "Text und Tabelle", "two_group_test": "p-Wert", "test_statistic": "p-Wert",
-        "ci_p": "Konfidenzintervall", "subgroup_vs_baseline": "Subgruppengröße",
+        "ci_p": "Konfidenzintervall", "subgroup_vs_baseline": "Subgruppengröße", "severe_vs_any": "Unerwünschte Ereignisse",
     },
 }
 VERDICT_WORDS = {
@@ -74,6 +74,8 @@ CHECKS_DE = {
     "test_statistic": "p-Wert gegen t-, F-, Chi-Quadrat- oder z-Statistik (wie statcheck)",
     "ci_p": "Schätzer, 95-%-Konfidenzintervall und p-Wert gegeneinander",
     "subgroup_vs_baseline": "Größe einer Subgruppe gegen dieselbe Kategorie in der Tabelle der Patientencharakteristika",
+    "severe_vs_any": "Personen mit schwerem, schwerwiegendem oder zum Abbruch führendem Ereignis gegen alle Personen mit "
+                     "demselben Ereignis",
 }
 TEXT = {
     "en": {
@@ -169,6 +171,8 @@ _NOTES_DE = [
     (r"subgroup analyses \(page ([^)]*)\) use n = (\S+) for this group",
      r"die Subgruppenanalysen (Seite \1) verwenden n = \2 für diese Gruppe"),
     (r"same n as the subgroup analyses \(page ([^)]*)\)", r"gleiches n wie in den Subgruppenanalysen (Seite \1)"),
+    (r"the table of all adverse events \(page (\S+)\) counts (\S+) people with this event",
+     r"die Tabelle aller unerwünschten Ereignisse (Seite \1) zählt \2 Personen mit diesem Ereignis"),
     (r"same percentage, different count", r"gleicher Prozentwert, andere Anzahl"),
     (r"same count, different percentage", r"gleiche Anzahl, anderer Prozentwert"),
     (r"different percentage; (\S+) % belongs to (\S+) in this row",
