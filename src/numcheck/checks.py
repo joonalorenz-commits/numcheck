@@ -131,6 +131,17 @@ def header_groups(t: str, gap: int = 120) -> list[tuple[int, list[int]]]:
     return [(r[0].start(), header_counts(t[r[0].start():r[-1].end() + 4])) for r in runs if len(r) >= 2]
 
 
+# A row that gives the Ns of the columns without "=": "Efgartigimod Placebo N 111 110".
+_N_ROW = re.compile(r"(?<![\w(=])N\s(\d{1,5})((?:\s\d{1,5}){0,5})(?![\d.,(%/])(?!\s?\()")
+
+
+def n_rows(t: str) -> list[tuple[int, int, list[int]]]:
+    """Rows "N 92 92" of a page whose tables print no "N = ...": start, end of the
+    part they head (up to the next such row) and the Ns."""
+    found = [(m.start(), [int(m.group(1))] + [int(x) for x in m.group(2).split()]) for m in _N_ROW.finditer(t)]
+    return [(s, found[i + 1][0] if i + 1 < len(found) else len(t), h) for i, (s, h) in enumerate(found)]
+
+
 def first_header(t: str) -> int:
     """Where the first "N = ..." of a page starts."""
     m = _HEADER.search(t)
@@ -269,7 +280,7 @@ def table_cells_spanned(page: int, t: str, header: list[int]) -> list[Finding]:
     return out
 
 
-def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
+def table_cells(page: int, t: str, header: list[int], n_row: bool = False) -> list[Finding]:
     """Each cell "k (p)" against the N of its column.
 
     Many rows have their own, smaller denominator (subgroups, rows with
@@ -291,6 +302,14 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
         if _PAIR_BEFORE.search(t[:m.start()]) or _PAIR_AFTER.match(t[m.end():]):
             continue
         if "%" not in m.group(0) and not _percent_row(t[:m.start()]):
+            continue
+        # A count larger than the N of its column, or a row labelled "n'", counts events
+        # (attacks, bleeding episodes), whose own total is not printed in the row.
+        # (Only for Ns from a row "N 92 92": a table with a header "N = ..." may give rows their own n.)
+        if n_row and any(int(m.group(2 * i + 1)) > n for i, n in enumerate(header)):
+            continue
+        if n_row and re.search(r"\bn['’´]\s*\(|Anzahl (?:an|der) (?:Attacken|Episoden|Ereignisse|Infusionen|Anwendungen)",
+                               t[:m.start()].rsplit("N ", 1)[-1]):
             continue
         rows.append((m, _printed_row_n(t[:m.start()], m, header)))
 
@@ -351,6 +370,8 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
                     unexplained.append((len(out), m, i, k, n, p, computed, _denominators(k, p, upper)))
                 elif other:
                     verdict, note = "truncated", f"{k}/{other[2]} only when truncated (column {i + 1})"
+                elif n_row and _rounded_up(k, n, p):
+                    verdict, note = "truncated", f"{k}/{n} only when rounded up (column {i + 1})"
                 else:
                     verdict, note = "impossible", f"no denominator up to {upper} gives this with {k} (column {i + 1})"
             out.append(Finding(page, "table_cell", _context(t, m, 70, 0), p, computed, verdict, note, *m.span(2 * i + 2)))
@@ -396,7 +417,7 @@ _LABEL_BEFORE = re.compile(r"(?:Grad|Grade|Stadium|Stage|Stufe|Zyklus|Cycle|Woch
 _OF_AFTER = re.compile(r"\s*(?:der|des|von|aller|of|the|all)\b", re.I)
 
 
-def one_arm_cells(page: int, t: str, header: list[int]) -> list[Finding]:
+def one_arm_cells(page: int, t: str, header: list[int], start: Optional[int] = None) -> list[Finding]:
     """Cells "k (p)" of a table with a single N in its header (a one-arm study, a register cohort).
 
     Most cells that do not fit N are subgroups whose n is printed nearby. A cell is
@@ -408,7 +429,7 @@ def one_arm_cells(page: int, t: str, header: list[int]) -> list[Finding]:
     if len(set(header)) != 1:
         return []
     n = header[0]
-    start = first_header(t)
+    start = first_header(t) if start is None else start
     cells = []
     for m in re.finditer(_PAIR, t):
         if m.start() < start or _PAIR_BEFORE.search(t[:m.start()]) or _PAIR_AFTER.match(t[m.end():]):
@@ -459,6 +480,13 @@ def one_arm_cells(page: int, t: str, header: list[int]) -> list[Finding]:
                            f"which the page does not print (one-arm table)")
         out[index].needs = fits
     return out
+
+
+def _rounded_up(k: int, n: int, p: str) -> bool:
+    """Does p come from k/n rounded up to the printed decimals ("47/91" printed as 51.7)?"""
+    decimals = len(p.split(".")[1]) if "." in p else 0
+    step = 10 ** -decimals
+    return abs(math.ceil(100 * k / n / step - 1e-9) * step - float(p)) < step / 2
 
 
 def unbacked_denominators(findings: list[Finding]) -> None:

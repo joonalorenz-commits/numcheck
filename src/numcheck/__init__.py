@@ -68,6 +68,15 @@ def check(pages: dict[int, str]) -> list[Finding]:
             out += checks.row_totals(n, part, h)
             out += checks.subgroup_means(n, part, h)
         out += checks.one_arm_cells(n, t, page_header)
+        if not page_header:
+            # Tables that give their Ns only as a row "N 111 110": each such row heads the
+            # cells up to the next one.
+            for start, end, h in checks.n_rows(t):
+                part = " " * start + t[start:end] + " " * (len(t) - end)
+                if len(h) >= 2:
+                    out += checks.table_cells(n, part, h, n_row=True)
+                else:
+                    out += checks.one_arm_cells(n, part, h, start)
         out += checks.fractions(n, t)
         out += checks.column_partitions(n, t)
         out += checks.grim_percents(n, t, denominators)

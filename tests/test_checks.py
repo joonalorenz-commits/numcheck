@@ -453,3 +453,17 @@ def test_one_arm_table_subgroup_and_prose_are_not_reported():
          "Eine Verfärbung wurde bei 35 (63%) der behandelten Patienten beobachtet. CTCAE-Grad 2 (46.7 %)")
     f = [x for x in numcheck.checks.one_arm_cells(1, t, numcheck.checks.header_counts(t)) if x.verdict not in ("consistent", "other_denominator")]
     assert f == []
+
+
+def test_n_row_header_finds_a_wrong_cell():
+    t = ("Studie 281102 rADAMTS13 SoC N 49 49 Anzahl der Patienten mit UE n (%) 42 (86%) 44 (90%) "
+         "Anzahl der Patienten mit SUE n (%) 1 (2%) 8 (9%) Anzahl der Patienten mit schweren UE n (%) 4 (8%) 8 (16%)")
+    f = [x for x in numcheck.check({1: t}) if x.check == "table_cell" and x.verdict != "consistent"]
+    assert [(x.printed, x.verdict) for x in f] == [("9", "impossible")]
+
+
+def test_n_row_header_skips_event_counts_and_rounding_up():
+    t = ("Liso-Cel SoC N 92 91 n (%) 76 (82.6) 50 (55.0) "
+         "Anzahl an Attacken mit n (%) 1 Dosis 53 (61.6) 56 (58.9)")
+    f = [x for x in numcheck.check({1: t}) if x.check == "table_cell" and x.verdict in ("impossible", "inconsistent")]
+    assert f == []
