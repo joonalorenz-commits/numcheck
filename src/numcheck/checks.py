@@ -373,11 +373,33 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
             continue
         if m.start() not in fits_column:
             continue
+        if any(other is not fits and fits & other for *_, other in unexplained):
+            continue    # another column of the page uses it too: a cohort or population
+        if compare_percent(k, n, p)[0] == "truncated":
+            out[index].verdict = "truncated"
+            out[index].note = f"{k}/{n} only when truncated (column {i + 1})"
+            continue
         example = min(fits, key=lambda d: abs(d - n))
         out[index].verdict = "inconsistent"
         out[index].note = (f"{k}/{n} gives {computed}; {p} would need a denominator such as {example}, "
                            f"which the page does not print and no other cell of the column shares (column {i + 1})")
+        out[index].needs = fits   # read by unbacked_denominators() over the whole document
     return out
+
+
+def unbacked_denominators(findings: list[Finding]) -> None:
+    """Withdraw a cell reported by table_cells() when its denominator recurs in the document.
+
+    A denominator that two other reported cells of the document also need is a
+    cohort or population printed elsewhere (a table continued over pages, a
+    group whose N stands in another table), not a wrong percentage.
+    """
+    reported = [f for f in findings if getattr(f, "needs", None)]
+    for f in reported:
+        if sum(1 for g in reported if g is not f and f.needs & g.needs) >= 2:
+            f.verdict = "other_denominator"
+            k = f.note.split("/")[0]
+            f.note = f"{k}/{min(f.needs)} instead of the column N (this denominator recurs in the document)"
 
 
 def _whole_numbers(t: str) -> set[int]:

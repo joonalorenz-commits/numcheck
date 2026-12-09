@@ -424,3 +424,17 @@ def test_a_few_missing_values_explain_the_cell():
     # 47/196 = 24.0 %: four patients without a value, a common reason.
     cells = _cells("Drug (N=200) Placebo (N=198) Smoker, n (%) 47 (24.0) 20 (10.1)")
     assert cells == [("24.0", "other_denominator"), ("10.1", "consistent")]
+
+
+def test_truncated_percentage_is_reported_as_truncated():
+    # 15/240 = 6.25 %, printed 6.2: a rounding convention, not another denominator.
+    cells = _cells("Drug (N=240) Placebo (N=238) Other, n (%) 15 (6.2) 20 (8.4)")
+    assert cells == [("6.2", "truncated"), ("8.4", "consistent")]
+
+
+def test_denominator_recurring_over_pages_is_a_cohort():
+    # A cohort of 46 whose N stands elsewhere: three pages, each with one cell needing 46.
+    rows = ["Nausea 6 (13.0) 20 (10.1)", "Fatigue 4 (8.7) 30 (15.2)", "Rash 20 (43.5) 10 (5.1)"]
+    pages = {i + 1: f"Drug (N=58) Placebo (N=198) AE, n (%) {row}" for i, row in enumerate(rows)}
+    verdicts = [x.verdict for x in numcheck.check(pages) if x.check == "table_cell"]
+    assert verdicts == ["other_denominator", "consistent"] * 3

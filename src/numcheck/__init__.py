@@ -89,6 +89,7 @@ def check(pages: dict[int, str]) -> list[Finding]:
             unique.append(f)
             if key:
                 seen.add(key)
+    checks.unbacked_denominators(unique)
     return unique
 
 
