@@ -67,6 +67,7 @@ def check(pages: dict[int, str]) -> list[Finding]:
             out += checks.category_sums(n, part, h)
             out += checks.row_totals(n, part, h)
             out += checks.subgroup_means(n, part, h)
+        out += checks.one_arm_cells(n, t, page_header)
         out += checks.fractions(n, t)
         out += checks.column_partitions(n, t)
         out += checks.grim_percents(n, t, denominators)

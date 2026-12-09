@@ -387,6 +387,80 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
     return out
 
 
+# A number that labels the cell instead of counting: "Grad 2 (46.7 %)", "Tabelle 7 (35)".
+_LABEL_BEFORE = re.compile(r"(?:Grad|Grade|Stadium|Stage|Stufe|Zyklus|Cycle|Woche|Week|Monat|Month|Tag|Day|Typ|Type|"
+                           r"Tabelle|Table|Abbildung|Figure|Seite|Page|Kapitel|Abschnitt|Modul|Studie|Study)"
+                           r"(?:\s+\d+\s*\([^()]*\)\s*(?:oder|und|or|and|,|bis))?\s*$", re.I)
+
+
+_OF_AFTER = re.compile(r"\s*(?:der|des|von|aller|of|the|all)\b", re.I)
+
+
+def one_arm_cells(page: int, t: str, header: list[int]) -> list[Finding]:
+    """Cells "k (p)" of a table with a single N in its header (a one-arm study, a register cohort).
+
+    Most cells that do not fit N are subgroups whose n is printed nearby. A cell is
+    only reported when the table as a whole is read against N (at least three of four
+    cells fit it, no count is larger than N) and the cell fits no denominator up to N
+    ("impossible"), or only one the page does not print, that is not a few missing
+    values below N and that no other cell of the page shares ("inconsistent").
+    """
+    if len(set(header)) != 1:
+        return []
+    n = header[0]
+    start = first_header(t)
+    cells = []
+    for m in re.finditer(_PAIR, t):
+        if m.start() < start or _PAIR_BEFORE.search(t[:m.start()]) or _PAIR_AFTER.match(t[m.end():]):
+            continue
+        if t[:m.start()].rstrip().endswith("/") or _LABEL_BEFORE.search(t[:m.start()]):
+            continue
+        if _OF_AFTER.match(t[m.end():]):
+            continue        # "bei 35 (63%) der behandelten Patienten": the sentence names its own population
+        k, p = int(m.group(1)), m.group(2)
+        if float(p) > 100 or ("%" not in m.group(0) and not _percent_row(t[:m.start()])):
+            continue
+        if k > n:
+            return []       # the header N is not this table's N
+        if k:
+            cells.append((m, k, p))
+    if len(cells) < 3:
+        return []
+    verdicts = [compare_percent(k, n, p) for _, k, p in cells]
+    if sum(v == "consistent" for v, _ in verdicts) < 0.75 * len(cells):
+        return []
+    printed_numbers = _whole_numbers(t)
+    out, unbacked = [], []
+    for (m, k, p), (verdict, computed) in zip(cells, verdicts):
+        span = m.span(2)
+        if verdict == "consistent":
+            out.append(Finding(page, "table_cell", _context(t, m, 70, 0), p, computed, verdict, f"{k}/{n} (one-arm table)", *span))
+            continue
+        fits = _denominators(k, p, n)
+        if not fits:
+            truncated = any(compare_percent(k, d, p)[0] == "truncated" for d in range(k, n + 1))
+            verdict = "truncated" if truncated else "impossible"
+            note = (f"{k}/{n} only when truncated (one-arm table)" if truncated else
+                    f"{k}/{n} gives {computed}; no denominator up to N = {n} gives {p} with {k} (one-arm table)")
+            out.append(Finding(page, "table_cell", _context(t, m, 70, 0), p, computed, verdict, note, *span))
+        elif fits & printed_numbers or any(0.9 * n <= d for d in fits):
+            out.append(Finding(page, "table_cell", _context(t, m, 70, 0), p, computed, "other_denominator",
+                               f"{k}/{min(fits)} instead of /{n} (one-arm table, subgroup)", *span))
+        else:
+            unbacked.append((len(out), k, p, computed, fits))
+            out.append(Finding(page, "table_cell", _context(t, m, 70, 0), p, computed, "other_denominator",
+                               f"{k}/{min(fits)} instead of /{n} (one-arm table)", *span))
+    for index, k, p, computed, fits in unbacked:
+        if any(other is not fits and fits & other for *_, other in unbacked):
+            continue
+        example = min(fits, key=lambda d: abs(d - n))
+        out[index].verdict = "inconsistent"
+        out[index].note = (f"{k}/{n} gives {computed}; {p} would need a denominator such as {example}, "
+                           f"which the page does not print (one-arm table)")
+        out[index].needs = fits
+    return out
+
+
 def unbacked_denominators(findings: list[Finding]) -> None:
     """Withdraw a cell reported by table_cells() when its denominator recurs in the document.
 

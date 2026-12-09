@@ -438,3 +438,18 @@ def test_denominator_recurring_over_pages_is_a_cohort():
     pages = {i + 1: f"Drug (N=58) Placebo (N=198) AE, n (%) {row}" for i, row in enumerate(rows)}
     verdicts = [x.verdict for x in numcheck.check(pages) if x.check == "table_cell"]
     assert verdicts == ["other_denominator", "consistent"] * 3
+
+
+def test_one_arm_table_cell_that_fits_no_denominator():
+    t = ("Vortherapien N = 43 n (%) Taxanhaltige Chemotherapie 14 (32.6%) AR-gerichtete Therapie 43 (100%) "
+         "AAP 5 (34.9%) Radium 3 (7.0%) Docetaxel 10 (23.3%)")
+    f = [x for x in numcheck.checks.one_arm_cells(1, t, numcheck.checks.header_counts(t)) if x.verdict != "consistent"]
+    assert [(x.printed, x.verdict) for x in f] == [("34.9", "impossible")]
+
+
+def test_one_arm_table_subgroup_and_prose_are_not_reported():
+    t = ("Safety-Population (N = 40) n (%) Männlich 20 (50.0) Weiblich 20 (50.0) Ansprechen 12 (30.0) "
+         "Biomarker auswertbar 25 davon positiv 10 (40.0) Tod 2 (5.0) "
+         "Eine Verfärbung wurde bei 35 (63%) der behandelten Patienten beobachtet. CTCAE-Grad 2 (46.7 %)")
+    f = [x for x in numcheck.checks.one_arm_cells(1, t, numcheck.checks.header_counts(t)) if x.verdict not in ("consistent", "other_denominator")]
+    assert f == []
