@@ -307,6 +307,8 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
     n_column_rows = [m for m, printed in rows if own_n_row(m, printed)]
 
     out = []
+    fits_column: set[int] = set()   # rows with at least one cell that fits its column N
+    unexplained = []                # cells read against another denominator, checked below
     for m, printed in rows:
         row_n = _row_denominator(t[:m.start()], m, header, upper)
         printed_wrong = (printed is not None and not printed[1]
@@ -340,16 +342,55 @@ def table_cells(page: int, t: str, header: list[int]) -> list[Finding]:
                 continue
             verdict, computed = compare_percent(k, n, p)
             note = f"{k}/{n} (column {i + 1})"
-            if verdict != "consistent":
+            if verdict == "consistent":
+                fits_column.add(m.start())
+            else:
                 other = _any_denominator(p, range(k, upper + 1), k)
                 if other and other[0] == "consistent":
                     verdict, note = "other_denominator", f"{k}/{other[2]} instead of /{n} (column {i + 1})"
+                    unexplained.append((len(out), m, i, k, n, p, computed, _denominators(k, p, upper)))
                 elif other:
                     verdict, note = "truncated", f"{k}/{other[2]} only when truncated (column {i + 1})"
                 else:
                     verdict, note = "impossible", f"no denominator up to {upper} gives this with {k} (column {i + 1})"
             out.append(Finding(page, "table_cell", _context(t, m, 70, 0), p, computed, verdict, note, *m.span(2 * i + 2)))
+
+    # A cell that fits another denominator than its column N is usually a subgroup,
+    # missing values or another analysis population (safety set instead of full
+    # analysis set). But any wrong percentage fits some denominator, so the other
+    # denominator must be backed by the page: printed on it, shared by another cell
+    # of the same column (one subgroup or population, several rows), or only a few
+    # patients below the column N (missing values). A cell whose other denominator
+    # has none of that, in a row where another cell fits its column N (so the cells
+    # are matched to the right columns), is reported.
+    printed_numbers = _whole_numbers(t)
+    for index, m, i, k, n, p, computed, fits in unexplained:
+        if fits & printed_numbers:
+            continue
+        if any(j == i and other is not fits and fits & other for _, _, j, *_, other in unexplained):
+            continue
+        if any(0.9 * n <= d <= n for d in fits):
+            continue
+        if m.start() not in fits_column:
+            continue
+        example = min(fits, key=lambda d: abs(d - n))
+        out[index].verdict = "inconsistent"
+        out[index].note = (f"{k}/{n} gives {computed}; {p} would need a denominator such as {example}, "
+                           f"which the page does not print and no other cell of the column shares (column {i + 1})")
     return out
+
+
+def _whole_numbers(t: str) -> set[int]:
+    """Every whole number printed on the page, not the parts of a decimal."""
+    return {int(x) for x in re.findall(r"(?<![\d.,])\d{1,6}(?![\d]|[.,]\d)", t)}
+
+
+def _denominators(k: int, p: str, upper: int) -> set[int]:
+    """All n between k and upper for which k/n gives p."""
+    q = float(p)
+    low = max(k, int(100 * k / (q + 1)))
+    high = upper if q <= 1 else min(upper, int(100 * k / (q - 1)) + 1)
+    return {d for d in range(low, high + 1) if compare_percent(k, d, p)[0] == "consistent"}
 
 
 # ------------------------------------------------------------ grim_percent

@@ -392,3 +392,35 @@ def test_single_n_header_ends_table_continued_from_page_before():
              "AESI 98 (95.1) 98 (95.1)\nGrad 1 9 (8.7) 9 (8.7)\n")
     flagged = [f for f in check({1: page1, 2: page2}) if f.flagged]
     assert flagged == []
+
+
+def _cells(text):
+    return [(x.printed, x.verdict) for x in _on_page(text) if x.check == "table_cell"]
+
+
+def test_wrong_percentage_is_not_explained_by_an_invented_denominator():
+    # 25/200 is 12.5 %, not 14.0 %. 14.0 % would need 178 or 179 patients, which the page
+    # nowhere shows and no other cell uses: reported instead of read as "another denominator".
+    cells = _cells("Drug (N=200) Placebo (N=198) Nausea, n (%) 25 (14.0) 20 (10.1)")
+    assert cells == [("14.0", "inconsistent"), ("10.1", "consistent")]
+
+
+def test_other_population_printed_on_the_page_explains_the_cell():
+    # The safety set (190 patients) is printed: 19/190 = 10.0 % is no error.
+    cells = _cells("Drug (N=200) Placebo (N=198) Safety set: 190 vs 188 patients. "
+                   "Nausea, n (%) 19 (10.0) 20 (10.1)")
+    assert cells == [("10.0", "other_denominator"), ("10.1", "consistent")]
+
+
+def test_subgroup_shared_by_several_cells_of_a_column_explains_them():
+    # 150 patients answered: not printed, but both rows of the column use it.
+    cells = _cells("Drug (N=200) Placebo (N=198) Answered, n (%) Yes 30 (20.0) 20 (10.1) "
+                   "No 120 (80.0) 178 (89.9)")
+    assert cells == [("20.0", "other_denominator"), ("10.1", "consistent"),
+                     ("80.0", "other_denominator"), ("89.9", "consistent")]
+
+
+def test_a_few_missing_values_explain_the_cell():
+    # 47/196 = 24.0 %: four patients without a value, a common reason.
+    cells = _cells("Drug (N=200) Placebo (N=198) Smoker, n (%) 47 (24.0) 20 (10.1)")
+    assert cells == [("24.0", "other_denominator"), ("10.1", "consistent")]
